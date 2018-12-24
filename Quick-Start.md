@@ -178,14 +178,11 @@ We will use `rest-ts-express` for that. We will also need `express` to create th
 npm install --save rest-ts-express express body-parser @types/express
 ```
 
-⚠️ **WORK IN PROGRESS**  The remainder of this guide is under construction.
+---
 
-<!--
-```
-const app = express();
-app.use(json());
-app.use(apiMountPoint, router);
-```
+⚠️ **WORK IN PROGRESS**  The remainder of this guide is under construction. The instructions below correspond to the previous iteration of this guide and are inconsistent with the instructions above. ⚠️ 
+
+---
 
 ```ts
 import { createRouter } from 'rest-ts-express';
@@ -241,7 +238,6 @@ roseResponse.data.id; // type: string
 
 ---
 
--->
 
 ## What next?
 
