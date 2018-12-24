@@ -35,7 +35,11 @@ package.json:
   "name": "rest.ts-test",
   "private": true,
   "version": "0.0.0",
-  "description": "Getting started with rest.ts"
+  "description": "Getting started with rest.ts",
+  "scripts": {
+    "run:server": "ts-node src/server/server-main.ts",
+    "run:client": "ts-node src/client/client-main.ts"
+  }
 }
 ```
 
@@ -178,35 +182,76 @@ We will use `rest-ts-express` for that. We will also need `express` to create th
 npm install --save rest-ts-express express body-parser @types/express
 ```
 
----
-
-⚠️ **WORK IN PROGRESS**  The remainder of this guide is under construction. The instructions below correspond to the previous iteration of this guide and are inconsistent with the instructions above. ⚠️ 
-
----
+The recommended way to create a router is with the function [buildRouter](http://code.hmil.fr/rest.ts/modules/rest_ts_express.html#buildrouter):
 
 ```ts
-import { createRouter } from 'rest-ts-express';
-import { FlowerAPI } from './flowerAPI';
+import * as express from 'express';
+import { json } from 'body-parser';
+import { buildRouter } from 'rest-ts-express';
+import { myPublicationAPI } from '../shared/api';
+import { PublicationsList } from '../shared/dto';
 
-const myApiRouter = buildRouter(FlowerAPI, (_) => _
-    .listFlowers(async (req, res) => {
-        // Write your handler code here and return the response like so:
-        return myFlowersObject;
+
+const router = buildRouter(myPublicationAPI, (_) => _
+    
+    /*
+     * The builder defines one method for each endpoint. The method accepts a handler
+     * which gets executed when a valid HTTP request is made to that endpoint.
+     * 
+     * The handler takes a `req` and `res` parameter, just like regular express handlers.
+     * The difference here is that `req` contains additional type information for the input parameters.
+     */
+    .listPublications((req, res) => {
+        console.log(`Requesting category "${req.params.category}"`);
+        // Note how, contrary to regular express handlers, here we return
+        // the object to send instead of using `res.send` or `res.write`pèw.
+        return new PublicationsList(
+            [],
+            req.params.category
+        );
     })
-    
-    .addFlower(async (req, res) => {
-    
+
+    /*
+     * Another difference with express is that you can make your handler asynchronous:
+     */
+    .addPublication(async (req, res) => {
+        // You could do something like this:
+        // await someAsynchronousOperation();
+        console.log(`Title: ${req.body.title}, authors: ${req.body.authors}`);
+        // You don't have to use the class constructor `new CreatePublicationResponse`.
+        // Rest.ts only cares about the structural type of the object you return. Therefore,
+        // you may return anonymous object hashes like this:
+        return {
+            id: 'id_of_' + req.body.title
+        };
     })
-    
-    .getFlowerDetails(async (req, res) => {
-    
+
+    .removePublication((req, res) => {
+        // Try this: type `req.params.`, a good IDE such as VS code will provide a list of possible completions.
+        // Here, it shows the `id` property we've defined in the template literal in the API definition.
+        console.log(`Removing publication: ${req.params.id}`);
+
+        // Similarly, you can just type: `return {` and hit CTRL+SPACE to get a list of valid members to return.
+        // This is one of the most useful features of Rest.ts.
+        return {
+            userMessage: 'some string',
+            error: null,
+            success: 'ok'
+        }; 
     })
 );
+```
 
-// ... then, in your express application:
+You can then attach your router to an express server:
 
-app.use('/api', myApiRouter);
+```ts
+const app = express();
+app.use(json()); // Don't forget to add a body parser if you want to use `req.body`!
+app.use('/api', router);
 
+app.listen(3000, () => {
+    console.log('Server is ready');
+});
 ```
 
 ## 3. Consume the API
@@ -235,6 +280,27 @@ roseResponse.data.id; // type: string
 ```
 
 <sub><sup>*</sup>[axios](https://github.com/axios/axios) is the best cross-platform HTTP client for TypeScript out there.</sub>
+
+-->
+
+## Testing your app!
+
+Follow these steps if you want to see the code in action. There is nothing too exciting going on really. Most of the cool stuff Rest.ts does happens inside your IDE.
+
+Install the dependencies needed to run the app:
+```
+npm install --save-dev ts-node typescript
+```
+
+Then start the server:
+```
+npm run run:server
+```
+
+In an other terminal window, run the client:
+```
+npm run run:client
+```
 
 ---
 
