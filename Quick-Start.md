@@ -37,8 +37,8 @@ package.json:
   "version": "0.0.0",
   "description": "Getting started with rest.ts",
   "scripts": {
-    "run:server": "ts-node src/server/server-main.ts",
-    "run:client": "ts-node src/client/client-main.ts"
+    "run:server": "ts-node src/server/main-server.ts",
+    "run:client": "ts-node src/client/main-client.ts"
   }
 }
 ```
@@ -184,6 +184,7 @@ npm install --save rest-ts-express express body-parser @types/express
 
 The recommended way to create a router is with the function [buildRouter](http://code.hmil.fr/rest.ts/modules/rest_ts_express.html#buildrouter):
 
+src/server/main-server.ts:
 ```ts
 import * as express from 'express';
 import { json } from 'body-parser';
@@ -254,36 +255,61 @@ app.listen(3000, () => {
 });
 ```
 
-## 3. Consume the API
+## 4. Consume the API
 
-The package `rest-ts-axios` lets you bind an API definition to an instance of axios<sup>*</sup>.
+Now that you have a server serving your API, you'll want to consume it from some kind of client. It could either be a browser application, or another Node.JS service. The process is the same either way.
 
+We will use `rest-ts-axios` to bind the API to an axios<sup>*</sup> instance.
+
+```
+npm install --save rest-ts-axios axios
+```
+
+First, we create an instance of axios. This is where we can configure global settings such as custom headers, authorizations, etc...
+
+src/client/main-client.ts
 ```ts
-import { createConsumer } from 'rest-ts-axios';
-import { FlowerAPI } from './flowerAPI';
+import axios from 'axios';
 
-const driver = axios.instance({
+const driver = axios.create({
     baseURL: 'http://localhost:3000/api',
     // You can add global settings here such as authentication headers
 });
+```
 
-// Create the binding once...
-const api = createConsumer(FlowerAPI, driver);
+Then, we bind the API definition to that instance. This will create an object we can use to perform calls to the backend.
 
-// ...then use it anywhere in your client code
-const roseResponse = await api.addFlower({
-    body: new Flower('red', 'rose')
-});
+```ts
+import { createConsumer } from 'rest-ts-axios';
+import { myPublicationAPI } from '../shared/api';
 
-// The response is fully type-checked out of the box!
-roseResponse.data.id; // type: string
+const api = createConsumer(myPublicationAPI, driver);
+```
+
+The `api` object has one method for each endpoint. The method maps directly to an `axios` call so you can also pass any option accepted by axios.
+
+```ts
+// We wrap our logic in an async function so we can use `await`. 
+// But you could also use the `then` property of the promise if you prefer.
+async function doRun() {
+    const response = await api.addPublication({
+        body: {
+            authors: [ 'R.L. Rivest', 'A. Shamir', 'L. Adleman' ],
+            title: 'A Method for Obtaining Digital Signatures and Public-Key Cryptosystems',
+            body: '...',
+            isPublished: true
+        }
+    });
+
+    console.log(response.data.id);
+}
+doRun();
 ```
 
 <sub><sup>*</sup>[axios](https://github.com/axios/axios) is the best cross-platform HTTP client for TypeScript out there.</sub>
 
--->
 
-## Testing your app!
+## (optional) 5. Trying it out
 
 Follow these steps if you want to see the code in action. There is nothing too exciting going on really. Most of the cool stuff Rest.ts does happens inside your IDE.
 
@@ -307,6 +333,6 @@ npm run run:client
 
 ## What next?
 
-Once you get familiar with the basics of Rest.ts, you might want to read the guide [usage with Runtypes](TODO). [Runtypes](https://github.com/pelotom/runtypes) is a library that helps you write type-safe [Data Transfer Objects](https://en.wikipedia.org/wiki/Data_transfer_object) (DTOs, objects that get serialized and passed between systems). Rest.ts has first class support for Runtypes and I highly recommend using these libraries together.
+Once you get familiar with the basics of Rest.ts, you might want to read the guide [usage with Runtypes](TODO). [Runtypes](https://github.com/pelotom/runtypes) is a library that helps you write type-safe [Data Transfer Objects](https://en.wikipedia.org/wiki/Data_transfer_object) (DTOs, objects that get serialized and passed between systems). Rest.ts has first class support for Runtypes and I **highly recommend using these libraries together**.
 
 If you are looking for a specific feature, take a look at the [API documentation](https://code.hmil.fr/rest.ts/index.html) to see if it is already included. If not, feel free to file an issue on GitHub.
