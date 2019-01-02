@@ -136,7 +136,7 @@ export const myPublicationAPI = defineAPI({
     /**
      * We have a GET endpoint at "/publications/:category", which we name "listPublications".
      * 
-     * It takes a "category" path parameter and returns a `PublicationList`.
+     * It takes a "category" path parameter and returns a `PublicationsList`.
      */
     listPublications: GET `/publications/${'category'}`
         .response(PublicationsList),
