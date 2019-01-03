@@ -4,9 +4,10 @@ You may have noticed that `rest-ts-express` does a little bit more than simply a
 
 - [Overview](#overview) - A simple walkthrough to get a feel for it
   - [What's wrong with express?](#problem)
-  - [The alternative: a function](#solution)
+  - [The router follows the API spec, not the other way around](#router)
+  - [A better handler design](#handler)
   - [Asynchronicity](#asynchronicity)
-- [Reference](#reference) TODO: Actual reference for power users
+- [Reference](#reference)
 
 ---
 
@@ -17,22 +18,49 @@ You may have noticed that `rest-ts-express` does a little bit more than simply a
 A regular express route handler usually looks like this:
 
 ```ts
-function handler(req, res, next) {
+app.get('/some/endpoint', function handler(req, res, next) {
     // Do some processing with the `req` object
     // Then, if we are able to deal with this request now:
     res.send(something);
     // Or, if we don't know what to do, just forward to the next middleware
     next();
-}
+});
 ```
 
-This design, has some serious drawbacks: There could be an execution path in the handler which doesn't call any of `next` or `res.end`, leading to a "hanging" response. This is a very common problem for express newbies and seniors alike (except the latter are able to deal with it more efficiently).
+This design, has some serious drawbacks:  
+First, we have to explicitly state the HTTP method and path of our handler. Makes sense after all this is a web server. However, when building web applications, it helps to [abstract away](https://github.com/hmil/rest.ts/wiki/Rest.ts-vs-RESTyped#abstraction) the details of the HTTP protocol and focus on pure business logic. 
 
-Another issue is that the `res` object is too powerful for common API logic handlers. This power comes in handy when you want to do data streaming or other fancy applications. But most of the time, you just want to send a data object using some encoding (usually JSON). For those cases, the extra complexity of the `res` object leads to programming mistakes, it gets in the way of the readability of your code and makes it hard to provide the type-level safety Rest.ts aims to offer.
+Second, there could be an execution path in the handler which doesn't call any of `next` or `res.end`, leading to a "hanging" response. This is a very common problem for express newbies and seniors alike (except the latter are able to deal with it more efficiently).
 
-### <a name="solution"></a> The alternative: a function
+Finally, the `res` object is too powerful for common API logic handlers. This power comes in handy when you want to do data streaming or other fancy applications. But most of the time, you just want to send a data object using some encoding (usually JSON). For those cases, the extra complexity of the `res` object leads to programming mistakes, it gets in the way of the readability of your code and makes it hard to provide the type-level safety Rest.ts aims to offer.
 
-After all, isn't a handler the very definition of a function: It takes some input data and returns something! Why wouldn't we simply return the response instead of calling a method on an input parameter?
+**Bottom line**: Raw express handlers are low-level. They are very powerful and let you do anything that is supported by HTTP, but this extra complexity is a barrier to establishing proper software engineering discipline. 99% of API servers don't need this much power and can profit from a higher-level abstraction with stronger guarantees.
+
+### <a name="router"></a> The router follows the API spec, not the other way around
+
+The first thing `rest-ts-express` does is to let you define a router based on the API definition. This provides strong type checking, proper IDE auto-completion and raises the level at which you are working by removing the superfluous and keeping the essential.
+
+```ts
+import { buildRouter } from 'rest-ts-express';
+
+app.use(buildRouter(myAPIDefinition, (builder) => builder
+    .countKittens((req) => {
+        // snip
+    })
+    .getKitten((req) => {
+        // snip
+    })
+));
+```
+
+This code focuses on the business logic of your router, is easy to understand and is super type-safe: it won't compile if you forgot a handler, or if you typo another. The `req` parameter contains type information about the request's body, query parameters and path parameters, and the function checks that you send the correct DTO from your handler (more on that later).  
+Should you ever need to verify the HTTP method or path associated with a specific handler, a single click on the handler name takes you to the definition of that endpoint, with not only the HTTP method and path (and path parameters), but also the query parameters, response type, potential request body type, etc...
+
+> ℹ️Don't like the builder style shown above? `rest-ts-express` provides an alternative method, [createRouter](http://code.hmil.fr/rest.ts/modules/rest_ts_express.html#createrouter) with a less awkward syntax. Beware that it isn't as safe and IDE-friendly as `buildRouter`. 
+
+### <a name="handler"></a> A better handler design
+
+Consider this: a handler takes some input data and returns something. Hold on, isn't that just the definition of a function? Why wouldn't we simply return the response instead of calling a method (`send`) on an input parameter (`res`)?
 
 ```ts
 function handler(req, res) {
@@ -130,3 +158,7 @@ function(req) {
     return myService.getAllKittens(req.params.cuteness); // Type ERROR: type `Kitten[]` is not assignable to `number`
 }
 ```
+
+## Reference
+
+The [RouteHandler](http://code.hmil.fr/rest.ts/modules/rest_ts_express.html#routehandler) API documentation is a dense reference covering all use cases of route handlers, perfect for users already familiar with the basics.
