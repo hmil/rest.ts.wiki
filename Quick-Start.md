@@ -247,7 +247,19 @@ You can then attach your router to an express server:
 
 ```ts
 const app = express();
-app.use(json()); // Don't forget to add a body parser if you want to use `req.body`!
+
+// Don't forget to add a body parser if you want to use `req.body`!
+app.use(json());
+
+// Declare a CORS policy to let browsers know who is allowed to use your api
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', 'http://localhost:3000');
+  res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  next();
+});
+
+// Now, bind your API implementation!
 app.use('/api', router);
 
 app.listen(3000, () => {
